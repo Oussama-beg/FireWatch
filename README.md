@@ -140,7 +140,6 @@ Each microservice is designed to run on its own server. `docker-compose.local-se
 6. Start the control plane, then the backend nodes and the API Gateway node, then the frontend.
 7. Check health and registration in the Consul UI.
 
-See [`docs/DEPLOYMENT_EVIDENCE.md`](docs/DEPLOYMENT_EVIDENCE.md) for what to capture as proof of deployment.
 
 ## Notes and limitations
 
@@ -156,9 +155,3 @@ See [`docs/DEPLOYMENT_EVIDENCE.md`](docs/DEPLOYMENT_EVIDENCE.md) for what to cap
 - Restrict PostgreSQL, RabbitMQ, Consul and service ports to trusted hosts, and use HTTPS/TLS in production.
 - Each service owns its database; services must not query another service's database directly.
 
-## Documentation
-
-- [`docs/WAMS_REQUIREMENTS_TRACEABILITY.md`](docs/WAMS_REQUIREMENTS_TRACEABILITY.md): mapping of the assignment requirements to the implementation
-- [`docs/DEMO_CHECKLIST.md`](docs/DEMO_CHECKLIST.md): demo sequence
-- [`docs/DEPLOYMENT_EVIDENCE.md`](docs/DEPLOYMENT_EVIDENCE.md): multi-server deployment evidence guide
-- [`PATCH_NOTES.md`](PATCH_NOTES.md): changelog of recent fixes
