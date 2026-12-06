@@ -1,0 +1,23 @@
+{
+  "services": [
+    {
+      "id": "wamsfirewatch-frontend",
+      "name": "wamsfirewatch-frontend",
+      "address": "frontend",
+      "port": 5173,
+      "tags": [
+        "wamsfirewatch",
+        "traefik.enable=true",
+        "traefik.http.routers.wamsfirewatch-frontend.rule=PathPrefix(`/`)",
+        "traefik.http.routers.wamsfirewatch-frontend.entrypoints=web",
+        "traefik.http.routers.wamsfirewatch-frontend.priority=1",
+        "traefik.http.services.wamsfirewatch-frontend.loadbalancer.server.port=5173"
+      ],
+      "check": {
+        "http": "http://frontend:5173/",
+        "interval": "15s",
+        "timeout": "5s"
+      }
+    }
+  ]
+}
