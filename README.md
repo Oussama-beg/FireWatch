@@ -140,18 +140,3 @@ Each microservice is designed to run on its own server. `docker-compose.local-se
 6. Start the control plane, then the backend nodes and the API Gateway node, then the frontend.
 7. Check health and registration in the Consul UI.
 
-
-## Notes and limitations
-
-- Authentication uses DRF **token authentication** (not JWT).
-- In a multi-server setup, `REPORT_SERVICE_URL` must be an address reachable from the API Gateway host; the Compose hostname `report-service` only resolves inside one Docker network.
-- The multi-server files are starting templates. TLS, secret management, database replication and backups need environment-specific setup.
-- Optional components from the assignment diagram (distributed cache, database replication, monitoring/logging stack) are not implemented.
-
-## Security
-
-- Never commit `.env`, `.env.native`, real tokens or passwords.
-- Replace all development secrets before deploying.
-- Restrict PostgreSQL, RabbitMQ, Consul and service ports to trusted hosts, and use HTTPS/TLS in production.
-- Each service owns its database; services must not query another service's database directly.
-
