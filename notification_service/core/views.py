@@ -3,7 +3,8 @@ import os,json,requests
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.urls import path
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
+from django.utils.html import escape
 from .models import Notification
 INTERNAL=os.getenv("NOTIFICATION_SERVICE_TOKEN","dev-notification-token");AUTH=os.getenv("AUTH_SERVICE_URL","http://auth-service:8011");AUTH_TOKEN=os.getenv("INTERNAL_SERVICE_TOKEN","dev-internal-service-token")
 # Function health: Return a small status response used by Docker health checks.
@@ -12,6 +13,18 @@ def health(r):return JsonResponse({"service":"django-notification-service","stat
 def out(x):return {"id":x.id,"recipient":x.recipient_id,"report":x.report_id,"message":x.message,"notification_type":x.notification_type,"is_read":x.is_read,"created_at":x.created_at.isoformat()}
 # Function internal: Authorize and handle requests sent by trusted internal microservices.
 def internal(req):return req.headers.get("X-Internal-Token")==INTERNAL
+# Function report_link: Build the public link to the report page shown in email notifications.
+def report_link(n):
+ base=os.getenv("FRONTEND_PUBLIC_URL","http://localhost:18080").rstrip("/")
+ return f"{base}/reports/{n.report_id}" if n.report_id else ""
+# Function email_html: Render a simple branded HTML email with a "More info" button linking to the report.
+def email_html(message,link,kind):
+ accent="#c62828" if kind=="nearby_fire" else "#18543d"
+ button=f'<p style="margin:22px 0"><a href="{escape(link)}" style="background:{accent};color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:8px;display:inline-block">More info: view full report</a></p><p style="font-size:12px;color:#66756d">If the button does not work, open: <a href="{escape(link)}">{escape(link)}</a></p>' if link else ""
+ return (f'<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e1e8e1;border-radius:12px;overflow:hidden">'
+  f'<div style="background:{accent};color:#fff;padding:14px 20px;font-weight:800;font-size:18px">FireWatch</div>'
+  f'<div style="padding:20px;color:#17251d;line-height:1.55"><p style="font-size:16px;margin:0">{escape(message)}</p>{button}'
+  f'<p style="font-size:12px;color:#66756d;margin:0">Stay safe. FireWatch does not replace emergency services.</p></div></div>')
 # Function send_channels: Send eligible FireWatch events by email only.
 def send_channels(n):
  try:
@@ -31,7 +44,12 @@ def send_channels(n):
  if kind not in ("nearby_fire","authority_update","official_update","incident_update","report_comment"):
   return
  try:
-  send_mail("FireWatch notification",n.message,os.getenv("DEFAULT_FROM_EMAIL","FireWatch"),[u["email"]],fail_silently=False)
+  link=report_link(n)
+  subject="FireWatch alert: possible fire reported" if kind=="nearby_fire" else "FireWatch notification"
+  text=n.message+("\n\nMore info: view the full report here:\n"+link+"\n" if link else "")+"\nStay safe. FireWatch does not replace emergency services."
+  html=email_html(n.message,link,kind)
+  mail=EmailMultiAlternatives(subject,text,os.getenv("DEFAULT_FROM_EMAIL","FireWatch"),[u["email"]])
+  mail.attach_alternative(html,"text/html");mail.send(fail_silently=False)
  except Exception:
   import logging
   logging.getLogger("firewatch.notifications").exception("Email delivery failed for notification %s",n.pk)

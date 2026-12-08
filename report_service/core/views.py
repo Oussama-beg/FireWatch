@@ -11,7 +11,7 @@ def data(r):
  try:return json.loads(r.body or "{}")
  except:return {}
 # Function ro: Serialize a report and include its current vote totals.
-def ro(x):return {"id":x.id,"title":x.title,"description":x.description,"category":x.category,"latitude":x.latitude,"longitude":x.longitude,"location_text":x.location_text,"author_id":x.author_id,"status":x.status,"is_official":x.is_official,"severity":x.severity,"estimated_area_hectares":x.estimated_area_hectares,"spread_direction":x.spread_direction,"containment_progress":x.containment_progress,"incident_reference":x.incident_reference,"authority_update":x.authority_update,"tags":x.tags or [],"report_area":x.report_area,"created_at":x.created_at.isoformat() if x.created_at else None,"upvotes":ReportVote.objects.filter(report=x,value=1).count(),"downvotes":ReportVote.objects.filter(report=x,value=-1).count()}
+def ro(x):return {"id":x.id,"title":x.title,"description":x.description,"category":x.category,"latitude":x.latitude,"longitude":x.longitude,"location_text":x.location_text,"author_id":x.author_id,"status":x.status,"is_official":x.is_official,"severity":x.severity,"estimated_area_hectares":x.estimated_area_hectares,"spread_direction":x.spread_direction,"containment_progress":x.containment_progress,"incident_reference":x.incident_reference,"authority_update":x.authority_update,"tags":x.tags or [],"report_area":x.report_area,"created_at":x.created_at.isoformat() if x.created_at else None,"upvotes":ReportVote.objects.filter(report=x,value=1).count(),"downvotes":ReportVote.objects.filter(report=x,value=-1).count(),"has_authority_note":x.comments.filter(is_authority_note=True).exists()}
 # Function co: Serialize a report comment or authority note.
 def co(x):return {"id":x.id,"report":x.report_id,"author":x.author_id,"author_username":f"User {x.author_id}","body":x.body,"is_authority_note":x.is_authority_note,"created_at":x.created_at.isoformat()}
 # Function health: Return a small status response used by Docker health checks.
@@ -41,9 +41,13 @@ def report_detail(r,pk):
  if r.method=="GET":return JsonResponse(ro(x))
  if r.method=="PATCH":
   d=data(r);actor=int(d.get("actor_id") or 0);role=d.get("actor_role") or "user"
-  if actor!=x.author_id and role not in ("officer","admin"):
+  is_author=actor==x.author_id
+  # Authors can edit their whole report. Officers/admins can only change the
+  # status and the official tick on other users' reports (plus add notes).
+  if not is_author and role not in ("officer","admin"):
    return JsonResponse({"detail":"You cannot edit this report"},status=403)
   allowed=["title","description","category","latitude","longitude","location_text","status","is_official","severity","estimated_area_hectares","spread_direction","containment_progress","incident_reference","authority_update","tags","report_area"]
+  if not is_author:allowed=["status","is_official"]
   for k,v in d.items():
    if k in allowed:setattr(x,k,v)
   try:

@@ -140,3 +140,19 @@ Each microservice is designed to run on its own server. `docker-compose.local-se
 6. Start the control plane, then the backend nodes and the API Gateway node, then the frontend.
 7. Check health and registration in the Consul UI.
 
+
+
+## Languages (English / Français / العربية)
+
+The website frontend is available in English, French and Arabic (Arabic is laid out right-to-left).
+Use the `EN | FR | AR` switcher in the top bar; the choice is remembered in the browser, and on a first
+visit the browser's language is used when it is one of the three (otherwise English).
+
+- All translations live in `frontend/src/i18n.jsx` (one dictionary per language, same keys). To change a
+  wording or add a language, edit/add a dictionary there and add an entry to `LANGS`.
+- Use `const { t, label } = useI18n()` in components: `t('key', { name: value })` for text, and
+  `label('status' | 'cat' | 'sev', value)` for backend enum values (status, category, severity).
+- RTL tweaks are at the end of `frontend/src/styles.css` (`html[dir="rtl"]`).
+- The Django admin (`auth_service`) is intentionally left in English.
+- Text that comes from the backend (API error messages, notification texts, e-mail alerts) and text typed by
+  users is not translated.

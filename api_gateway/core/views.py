@@ -239,7 +239,8 @@ def report_item(req,rid):
      data[coordinate]=None if str(data[coordinate]).strip()=='' else float(data[coordinate])
   else:
    data=json_body(req);files=[]
-  if old.get('author_id')!=u['id'] and u.get('role') not in ('officer','admin'):raise ApiError(403,'You cannot edit this report')
+  # Only the author can edit a report; officers/admins add authority notes instead.
+  if old.get('author_id')!=u['id']:raise ApiError(403,'You cannot edit this report')
   updated=call(REPORTS,'PATCH',f'/reports/{rid}',json={**{k:v for k,v in data.items() if k in ('title','description','category','location_text','latitude','longitude','status','is_official','severity','estimated_area_hectares','spread_direction','containment_progress','incident_reference','authority_update','tags','report_area')},'actor_id':u['id'],'actor_role':u.get('role','user')})
   for f in files:call(MEDIA,'POST','/media',data={'report_id':str(rid),'uploader_id':str(u['id'])},files={'file':(f.name,f.read(),f.content_type or 'application/octet-stream')})
   return JsonResponse(report_detail(rid))
@@ -315,7 +316,10 @@ def authority_reports(req):
 def authority_update(req,rid):
  # Function action: action handles part of this module service workflow.
  def action():
-  u=authority_check(req);d=json_body(req);updated=call(REPORTS,'PATCH',f'/reports/{rid}',json={**d,'actor_id':u['id'],'actor_role':u.get('role','user')})
+  u=authority_check(req);d=json_body(req)
+  # Authorities can only change status / official tick here (and add notes); never the report content.
+  d={k:v for k,v in d.items() if k in ('status','is_official')}
+  updated=call(REPORTS,'PATCH',f'/reports/{rid}',json={**d,'actor_id':u['id'],'actor_role':u.get('role','user')})
   if int(updated.get('author_id') or 0)!=int(u['id']):call(NOTIFY,'POST','/internal/notifications',headers={'X-Internal-Token':INTERNAL_TOKEN},json={'recipient_id':updated['author_id'],'report_id':rid,'message':f"An authority edited your report '{updated['title']}'. Status: {updated['status']}.",'notification_type':'authority_update'})
   return JsonResponse(updated)
  return run(action)
